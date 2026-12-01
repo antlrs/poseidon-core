@@ -78,7 +78,8 @@ If `internal-port` is set, Poseidon picks a random external port in the range 20
 
 
 ## Volumes
-TODO
+Persistent, branch-specific storage paths for containers may be specified via `VOLUME /path` Dockerfile instructions. `/path` may then be accessed with normal I/O operations.  
+Poseidon supports an arbitrary number of volumes.
 
 ## Per-Container Secrets
 Poseidon injects environment variables into containers at deploy time from `.env` files in `SECRETS_DIR`.
