@@ -12,7 +12,7 @@ Poseidon can be run however you like, just ensure the Docker socket is accessibl
 (I would recommend a `systemd` service or Docker container with mounted host socket)
 
 Once running, add a workflow file at `.github/workflows/` in any repository to deploy.
-A reusable workflow is available at [`mia-mat/.github`](https://gh.mia.ws/.github/blob/master/.github/workflows/poseidon-deploy.yml). A simple setup may just call it:
+A reusable workflow is available at [`antlrs/.github`](https://gh.mia.ws/.github/blob/master/.github/workflows/poseidon-deploy.yml). A simple setup may just call it:
 
 ```yaml
 name: Deploy
@@ -23,7 +23,7 @@ on:
 
 jobs:
   deploy:
-    uses: mia-mat/.github/.github/workflows/poseidon-deploy.yml@master
+    uses: antlrs/.github/.github/workflows/poseidon-deploy.yml@master
     secrets: inherit
     permissions:
       contents: read
