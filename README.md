@@ -12,7 +12,7 @@ Poseidon can be run however you like, just ensure the Docker socket is accessibl
 (I would recommend a `systemd` service or Docker container with mounted host socket)
 
 Once running, add a workflow file at `.github/workflows/` in any repository to deploy.
-A reusable workflow is available at [`mia-mat/.github`](https://gh.mia.ws/.github/blob/master/.github/workflows/poseidon-deploy.yml). A simple setup may just call it:
+A reusable workflow is available at [`antlrs/.github`](https://gh.mia.ws/.github/blob/master/.github/workflows/poseidon-deploy.yml). A simple setup may just call it:
 
 ```yaml
 name: Deploy
@@ -23,8 +23,10 @@ on:
 
 jobs:
   deploy:
-    uses: mia-mat/.github/.github/workflows/poseidon-deploy.yml@master
-    secrets: inherit
+    uses: antlrs/.github/.github/workflows/poseidon-deploy.yml@master
+    secrets:
+      POSEIDON_URL: ${{ secrets.POSEIDON_URL }}
+      POSEIDON_SECRET: ${{ secrets.POSEIDON_SECRET }}
     permissions:
       contents: read
       packages: write
@@ -77,6 +79,10 @@ Branch-specific labels take precedence over fallback labels.
 If `internal-port` is set, Poseidon picks a random external port in the range 20000–40000 and binds it. `internal-port` must be set for the deployment to be accessible externally, and is a requirement for Phoenix integration
 
 
+## Volumes
+Persistent, branch-specific storage paths for containers may be specified via `VOLUME /path` Dockerfile instructions. `/path` may then be accessed with normal I/O operations.  
+Poseidon supports an arbitrary number of volumes.
+
 ## Per-Container Secrets
 Poseidon injects environment variables into containers at deploy time from `.env` files in `SECRETS_DIR`.
 
@@ -109,15 +115,15 @@ The `/deploy` endpoint accepts a `POST` with a JSON body. All fields are strings
 
 ```json
 {
-  "image": "ghcr.io/mia-mat/repo:master-abc1234",
+  "image": "ghcr.io/antlrs/repo:master-abc1234",
   "ref": "refs/heads/master",
   "branch": "master",
-  "repository": "mia-mat/repo",
+  "repository": "antlrs/repo",
   "repositoryId": "123456789",
-  "repositoryOwner": "mia-mat",
+  "repositoryOwner": "antlrs",
   "repositoryOwnerId": "65930826",
   "repositoryName": "repo",
-  "repositoryUrl": "git://github.com/mia-mat/repo.git"
+  "repositoryUrl": "git://github.com/antlrs/repo.git"
 }
 ```
 

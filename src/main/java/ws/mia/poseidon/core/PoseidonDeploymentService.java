@@ -15,10 +15,7 @@ import ws.mia.poseidon.core.env.EnvironmentService;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -64,9 +61,11 @@ public class PoseidonDeploymentService {
 			throw new RuntimeException(e); // be safe, secrets are important.
 		}
 
-		Map<String, String> injectedLabels = getDeploymentLabels(payload);
+		Map<String, String> injectedLabels = getDeploymentLabels(payload); // inject payload properties as deployment.var's
 
-		dockerService.deployContainer(payload.getImage(), containerName, boundPorts, secrets, injectedLabels);
+		Map<String, String> volumeMap = dockerService.fetchVolumePaths(payload.getImage()).stream().collect(Collectors.toMap(path -> path, path -> volumeMountName(payload, path)));
+
+		dockerService.deployContainer(payload.getImage(), containerName, boundPorts, secrets, injectedLabels, volumeMap);
 
 		if (dockerfileLabels.isPhoenixInstance()) {
 			return;
@@ -107,6 +106,12 @@ public class PoseidonDeploymentService {
 		);
 
 		log.info("Modified phoenix route {}", phoenixSource.get());
+	}
+
+	private String volumeMountName(PoseidonDeploymentPayload payload, String path) {
+		while (path.endsWith("/") || path.endsWith("\\")) path = path.substring(0, path.length()-1);
+		String raw = payload.getRepositoryId() + "_" + payload.getBranch() + path; // mount at a consistent spot regardless of repo being renamed
+		return "poseidon_" + raw.replaceAll("[^a-zA-Z0-9_.-]", "_"); // only use valid chars
 	}
 
 	private Map<String, String> getDeploymentLabels(PoseidonDeploymentPayload payload) {

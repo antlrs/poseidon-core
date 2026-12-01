@@ -13,6 +13,7 @@ import ws.mia.poseidon.core.env.EnvironmentService;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class DockerService {
@@ -31,12 +32,23 @@ public class DockerService {
 	}
 
 	/**
-	 * Extract Dockerfile labels from a Docker image
+	 * Extract Dockerfile LABELs from a Docker image
 	 */
 	public Map<String, String> fetchLabels(String imageUrl) throws NotFoundException {
 		ensureImageExists(imageUrl);
 		ContainerConfig c = dockerClient.inspectImageCmd(imageUrl).exec().getConfig();
-		return c != null ? c.getLabels() : Map.of();
+		if (c == null || c.getLabels() == null) return Map.of();
+		return c.getLabels();
+	}
+
+	/**
+	 * Extract Dockerfile VOLUMEs from a Docker image
+	 */
+	public Set<String> fetchVolumePaths(String imageUrl) throws NotFoundException {
+		ensureImageExists(imageUrl);
+		ContainerConfig c = dockerClient.inspectImageCmd(imageUrl).exec().getConfig();
+		if (c == null || c.getVolumes() == null) return Set.of();
+		return c.getVolumes().keySet();
 	}
 
 	/**
@@ -44,11 +56,11 @@ public class DockerService {
 	 * If a container with the given name already exists, overrides the existing container.
 	 *
 	 * @param boundPorts As a map of internal:external ports
+	 * @param volumes As a map of [volume path:mount name]
 	 * @return Docker container ID of the created or redeployed container
 	 * @throws NotFoundException
 	 */
-	public String deployContainer(String imageUrl, String containerName, Map<Integer, Integer> boundPorts, Map<String, String> secrets, Map<String, String> labels) throws NotFoundException {
-		// TODO give a volume for persistent storage -> (.withVolumes)
+	public String deployContainer(String imageUrl, String containerName, Map<Integer, Integer> boundPorts, Map<String, String> secrets, Map<String, String> labels, Map<String, String> volumes) throws NotFoundException {
 		ensureImageExists(imageUrl);
 
 		if (containerExists(containerName)) {
@@ -71,6 +83,16 @@ public class DockerService {
 		if (!portBindings.getBindings().isEmpty()) {
 			hostConfig.withPortBindings(portBindings);
 		}
+
+
+		// Volumes
+		List<Mount> mounts = volumes.entrySet().stream().map(entry -> new Mount()
+				.withType(MountType.VOLUME)
+				.withSource(entry.getValue())
+				.withTarget(entry.getKey())).toList();
+
+		if (!mounts.isEmpty()) hostConfig.withMounts(mounts);
+
 
 		CreateContainerCmd createCmd = dockerClient
 				.createContainerCmd(imageUrl)
