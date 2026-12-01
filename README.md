@@ -24,7 +24,9 @@ on:
 jobs:
   deploy:
     uses: antlrs/.github/.github/workflows/poseidon-deploy.yml@master
-    secrets: inherit
+    secrets:
+      POSEIDON_URL: ${{ secrets.POSEIDON_URL }}
+      POSEIDON_SECRET: ${{ secrets.POSEIDON_SECRET }}
     permissions:
       contents: read
       packages: write
