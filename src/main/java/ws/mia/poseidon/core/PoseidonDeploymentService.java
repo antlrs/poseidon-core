@@ -109,6 +109,7 @@ public class PoseidonDeploymentService {
 	}
 
 	private String volumeMountName(PoseidonDeploymentPayload payload, String path) {
+		while (path.endsWith("/") || path.endsWith("\\")) path = path.substring(0, path.length()-1);
 		String raw = payload.getRepositoryId() + "_" + payload.getBranch() + path; // mount at a consistent spot regardless of repo being renamed
 		return "poseidon_" + raw.replaceAll("[^a-zA-Z0-9_.-]", "_"); // only use valid chars
 	}
