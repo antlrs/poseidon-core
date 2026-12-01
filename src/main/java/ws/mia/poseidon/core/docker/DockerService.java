@@ -37,7 +37,8 @@ public class DockerService {
 	public Map<String, String> fetchLabels(String imageUrl) throws NotFoundException {
 		ensureImageExists(imageUrl);
 		ContainerConfig c = dockerClient.inspectImageCmd(imageUrl).exec().getConfig();
-		return c != null ? c.getLabels() : Map.of();
+		if (c == null || c.getLabels() == null) return Map.of();
+		return c.getLabels();
 	}
 
 	/**
