@@ -113,15 +113,15 @@ The `/deploy` endpoint accepts a `POST` with a JSON body. All fields are strings
 
 ```json
 {
-  "image": "ghcr.io/mia-mat/repo:master-abc1234",
+  "image": "ghcr.io/antlrs/repo:master-abc1234",
   "ref": "refs/heads/master",
   "branch": "master",
-  "repository": "mia-mat/repo",
+  "repository": "antlrs/repo",
   "repositoryId": "123456789",
-  "repositoryOwner": "mia-mat",
+  "repositoryOwner": "antlrs",
   "repositoryOwnerId": "65930826",
   "repositoryName": "repo",
-  "repositoryUrl": "git://github.com/mia-mat/repo.git"
+  "repositoryUrl": "git://github.com/antlrs/repo.git"
 }
 ```
 
