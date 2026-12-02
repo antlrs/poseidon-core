@@ -120,11 +120,14 @@ public class DockerEventListenerService {
 				return;
 		}
 
+		String containerId = eventContainerId(event);
+		if (containerId == null) return;
+
 		if ("deleted".equals(sseEventName)) {
 			// container is already gone from Docker by the time we'd re-fetch,
 			// so grab it from cache before clearing, or build a minimal stub.
 			Optional<PoseidonContainer> cached = containerCache.stream()
-					.filter(c -> c.getDockerId().startsWith(event.getId()))
+					.filter(c -> c.getDockerId().startsWith(containerId))
 					.findFirst();
 
 			containerCache.clear();
@@ -132,11 +135,11 @@ public class DockerEventListenerService {
 
 			PoseidonContainer container = cached.orElseGet(() -> {
 				PoseidonContainer stub = new PoseidonContainer();
-				stub.setDockerId(event.getId());
+				stub.setDockerId(containerId);
 				stub.setState(PoseidonContainer.State.DOWN);
 				stub.setNames(event.getActor() != null && event.getActor().getAttributes() != null
-						? List.of(event.getActor().getAttributes().getOrDefault("name", event.getId()))
-						: List.of(event.getId()));
+						? List.of(event.getActor().getAttributes().getOrDefault("name", containerId))
+						: List.of(containerId));
 				return stub;
 			});
 			serverSideEventService.sendEvent(new PoseidonContainerEvent("deleted", container));
@@ -148,9 +151,15 @@ public class DockerEventListenerService {
 		containersLastCachedTimestamp = 0L;
 
 		String fSseEventName = sseEventName;
-		getContainer(event.getId()).ifPresentOrElse(c -> {
+		getContainer(containerId).ifPresentOrElse(c -> {
 			serverSideEventService.sendEvent(new PoseidonContainerEvent(fSseEventName, c));
-		}, () -> log.warn("Received event for unknown docker container {}", event.getId()));
+		}, () -> log.warn("Received event for unknown docker container {}", containerId));
+	}
+
+	// newer docker has no top-level id on events, it's on the actor
+	private String eventContainerId(Event event) {
+		if (event.getActor() != null && event.getActor().getId() != null) return event.getActor().getId();
+		return event.getId();
 	}
 
 	public List<PoseidonContainer> getAllContainers() {
