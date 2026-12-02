@@ -14,7 +14,10 @@ import ws.mia.poseidon.core.env.EnvironmentService;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
@@ -44,7 +47,6 @@ public class PoseidonDeploymentService {
 
 		PoseidonDockerfileLabels dockerfileLabels = PoseidonDockerfileLabels.fromLabelMap(dockerService.fetchLabels(payload.getImage()));
 
-		String containerName = payload.getRepositoryName() + "_" + payload.getBranch();
 
 		Optional<Integer> externalPort = Optional.empty();
 		Map<Integer, Integer> boundPorts = new HashMap<>();
@@ -63,7 +65,9 @@ public class PoseidonDeploymentService {
 
 		Map<String, String> injectedLabels = getDeploymentLabels(payload); // inject payload properties as deployment.var's
 
-		Map<String, String> volumeMap = dockerService.fetchVolumePaths(payload.getImage()).stream().collect(Collectors.toMap(path -> path, path -> volumeMountName(payload, path)));
+		String containerName = genContainerName(payload);
+
+		Map<String, String> volumeMap = dockerService.fetchVolumePaths(payload.getImage()).stream().collect(Collectors.toMap(path -> path, path -> genVolumeMountName(containerName, path)));
 
 		dockerService.deployContainer(payload.getImage(), containerName, boundPorts, secrets, injectedLabels, volumeMap);
 
@@ -108,10 +112,13 @@ public class PoseidonDeploymentService {
 		log.info("Modified phoenix route {}", phoenixSource.get());
 	}
 
-	private String volumeMountName(PoseidonDeploymentPayload payload, String path) {
+	private String genContainerName(PoseidonDeploymentPayload payload) {
+		return "poseidon_" + payload.getRepositoryId() + "_" + sha256Trunc(payload.getBranch(), 12);
+	}
+
+	private String genVolumeMountName(String containerName, String path) {
 		while (path.endsWith("/") || path.endsWith("\\")) path = path.substring(0, path.length()-1);
-		String raw = payload.getRepositoryId() + "_" + payload.getBranch() + path; // mount at a consistent spot regardless of repo being renamed
-		return "poseidon_" + raw.replaceAll("[^a-zA-Z0-9_.-]", "_"); // only use valid chars
+		return containerName + "_" + sha256Trunc(path, 12);
 	}
 
 	private Map<String, String> getDeploymentLabels(PoseidonDeploymentPayload payload) {
@@ -182,6 +189,15 @@ public class PoseidonDeploymentService {
 		}
 
 		return retVars;
+	}
+
+	private String sha256Trunc(String str, int len) {
+		try {
+			byte[] a = MessageDigest.getInstance("SHA-256").digest(str.getBytes(StandardCharsets.UTF_8));
+			return HexFormat.of().formatHex(a).substring(0, len);
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e); // every jvm ships sha-256
+		}
 	}
 
 }
